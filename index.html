@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fieldnote — Accessible Campus Search</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* High-contrast 3px solid visible focus rings on EVERY interactive control */
+    a:focus,
+    a:focus-visible,
+    button:focus,
+    button:focus-visible,
+    input:focus,
+    input:focus-visible,
+    [tabindex]:focus,
+    [tabindex]:focus-visible {
+      outline: 3px solid #1d4ed8 !important;
+      outline-offset: 2px !important;
+    }
+
+    /* Skip to main content link */
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 1rem;
+      z-index: 100;
+      background-color: #1a56db;
+      color: #ffffff;
+      padding: 0.75rem 1.25rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: top 0.15s ease;
+    }
+
+    .skip-link:focus {
+      top: 1rem;
+      outline: 3px solid #0f172a !important;
+      outline-offset: 2px !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Skip to Main Content Link (First in Tab Order) -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Subtle Keyboard Accessibility Status Banner -->
+  <div class="bg-slate-900 text-slate-100 text-xs sm:text-sm py-2 px-4 border-b border-slate-800">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+        <span class="font-medium text-white">Keyboard-Accessible Redesign</span>
+        <span class="hidden sm:inline text-slate-400">|</span>
+        <span class="text-slate-300">
+          <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-white">Tab</kbd> navigate •
+          <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-white">Enter</kbd> /
+          <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-white">Space</kbd> activate •
+          <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-white">Esc</kbd> back / close
+        </span>
+      </div>
+      <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+
+  <!-- Header & Native Search Form -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-0">
+      <div class="flex flex-col md:flex-row md:items-center gap-4 pb-4">
+        <!-- Brand Logo -->
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            id="brand-reset-btn"
+            class="flex items-center gap-2.5 text-left rounded-lg p-1 -ml-1 hover:bg-slate-50 transition"
+            aria-label="Fieldnote home — reset to default campus bike repair search"
+          >
+            <span class="w-9 h-9 rounded-lg bg-[#1a56db] flex items-center justify-center text-white shadow-sm" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+              </svg>
+            </span>
+            <span class="text-2xl font-bold tracking-tight text-slate-900">fieldnote<span class="text-[#1a56db]">.</span></span>
+          </button>
+        </div>
+
+        <!-- Native Search Form (Resolves Issue 1: Enter submits reliably) -->
+        <form id="search-form" role="search" class="flex-1 max-w-2xl flex items-center gap-2">
+          <div class="relative flex-1 flex items-center">
+            <span class="absolute left-3.5 text-slate-400 pointer-events-none" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+              </svg>
+            </span>
+            <label for="search-input" class="sr-only">Search campus resources</label>
+            <input
+              type="text"
+              id="search-input"
+              name="q"
+              value="campus bike repair"
+              placeholder="Search campus tools, maps, events, study rooms..."
+              autocomplete="off"
+              class="w-full pl-11 pr-10 py-2.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-xl text-slate-900 text-base placeholder-slate-400 transition"
+            />
+            <button
+              type="button"
+              id="clear-input-btn"
+              aria-label="Clear search text"
+              title="Clear search text"
+              class="absolute right-2.5 p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-lg transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <button
+            type="submit"
+            id="search-submit-btn"
+            class="px-5 py-2.5 bg-[#1a56db] hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm transition flex items-center gap-2 shrink-0"
+          >
+            <span>Search</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Semantic Category Tabs & Free-Only Filter Bar (Resolves Issue 3 & 6) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <nav aria-label="Search result categories" class="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0.5">
+          <button
+            type="button"
+            data-category="All"
+            aria-pressed="true"
+            class="category-tab px-4 py-2.5 text-sm font-semibold rounded-t-lg border-b-2 border-[#1a56db] text-[#1a56db] bg-blue-50/60 transition"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            data-category="Maps"
+            aria-pressed="false"
+            class="category-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition"
+          >
+            Maps
+          </button>
+          <button
+            type="button"
+            data-category="Events"
+            aria-pressed="false"
+            class="category-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition"
+          >
+            Events
+          </button>
+          <button
+            type="button"
+            data-category="Guides"
+            aria-pressed="false"
+            class="category-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition"
+          >
+            Guides
+          </button>
+        </nav>
+
+        <!-- Accessible Filter Controls -->
+        <div class="flex items-center gap-2 pb-2">
+          <button
+            type="button"
+            id="free-filter-btn"
+            aria-pressed="false"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition"
+          >
+            <span id="free-filter-check" class="w-4 h-4 rounded border border-slate-400 flex items-center justify-center bg-white" aria-hidden="true"></span>
+            <span>Free only</span>
+          </button>
+
+          <button
+            type="button"
+            id="reset-filters-inline-btn"
+            class="hidden px-3 py-1.5 rounded-full text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition"
+          >
+            Reset filters
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Region -->
+  <main id="main-content" tabindex="-1" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 focus:outline-none">
+
+    <!-- VIEW 1: Search Results & Sidebar View -->
+    <div id="results-view" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Left Column: Results List OR No-Results Recovery -->
+      <section aria-label="Search results" class="lg:col-span-8 space-y-4">
+        <!-- Results Header Bar -->
+        <div id="results-meta-bar" class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 pb-1">
+          <span id="results-count-label">4 results for "campus bike repair"</span>
+          <span id="active-filter-badge" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 normal-case font-semibold">
+            Filter: Free only
+          </span>
+        </div>
+
+        <!-- Results Container -->
+        <div id="results-list" class="space-y-3.5"></div>
+
+        <!-- No-Results Recovery Screen (Resolves Issue 5: Task 4 Recovery) -->
+        <div
+          id="no-results-panel"
+          hidden
+          role="region"
+          aria-labelledby="no-results-heading"
+          class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6"
+        >
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1.5 1.5 0 004.09 19h15.82a1.5 1.5 0 001.3-2.14l-7.5-13a1.5 1.5 0 00-2.62 0z" />
+              </svg>
+              <span>Zero Matches Found</span>
+            </div>
+            <h1 id="no-results-heading" class="text-xl sm:text-2xl font-bold text-slate-900">
+              No results found for "<span id="failed-query-text" class="text-[#1a56db]"></span>".
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              We couldn't find any campus guides, maps, or events matching your current search and filter settings. Use the keyboard controls below to clear your query or jump to a popular campus search.
+            </p>
+          </div>
+
+          <!-- Primary First-in-Order Recovery Button -->
+          <div class="pt-1">
+            <button
+              type="button"
+              id="no-results-clear-btn"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-[#1a56db] hover:bg-blue-700 text-white font-semibold text-base rounded-xl shadow-sm transition"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Clear Search &amp; Reset Filters</span>
+            </button>
+          </div>
+
+          <!-- Quick-Pick Recovery Chips -->
+          <div class="pt-4 border-t border-slate-100 space-y-3">
+            <h2 class="text-sm font-semibold text-slate-800">Or launch a useful campus search in one keystroke:</h2>
+            <div class="flex flex-wrap gap-2.5" id="quick-pick-chips">
+              <button
+                type="button"
+                data-quick-query="campus bike repair"
+                data-quick-cat="All"
+                data-quick-free="false"
+                class="quick-pick-btn px-4 py-2.5 bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1a56db] border border-slate-300 hover:border-blue-300 rounded-xl text-sm font-semibold transition"
+              >
+                Bike Repair
+              </button>
+              <button
+                type="button"
+                data-quick-query="bike"
+                data-quick-cat="Events"
+                data-quick-free="true"
+                class="quick-pick-btn px-4 py-2.5 bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1a56db] border border-slate-300 hover:border-blue-300 rounded-xl text-sm font-semibold transition"
+              >
+                Free Workshops
+              </button>
+              <button
+                type="button"
+                data-quick-query="North Quad"
+                data-quick-cat="Maps"
+                data-quick-free="false"
+                class="quick-pick-btn px-4 py-2.5 bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1a56db] border border-slate-300 hover:border-blue-300 rounded-xl text-sm font-semibold transition"
+              >
+                North Quad Map
+              </button>
+              <button
+                type="button"
+                data-quick-query="campus study room"
+                data-quick-cat="All"
+                data-quick-free="false"
+                class="quick-pick-btn px-4 py-2.5 bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1a56db] border border-slate-300 hover:border-blue-300 rounded-xl text-sm font-semibold transition"
+              >
+                Campus Study Room
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: North Quad Campus Map Card & Related Searches -->
+      <aside aria-label="Campus map and related searches" class="lg:col-span-4 space-y-5">
+
+        <!-- North Quad Map Card (Resolves Issue 4: Semantic Keyboard-Focusable Map Card) -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <!-- Interactive SVG Campus Map Preview -->
+          <div class="relative h-44 bg-slate-100 border-b border-slate-200 overflow-hidden" aria-hidden="true">
+            <svg class="w-full h-full" viewBox="0 0 360 180" fill="none">
+              <rect width="360" height="180" fill="#eef2f6" />
+              <!-- Campus Paths & Quads -->
+              <path d="M0 95 L360 75" stroke="#ffffff" stroke-width="14" />
+              <path d="M165 0 L195 180" stroke="#ffffff" stroke-width="14" />
+              <rect x="40" y="25" width="95" height="45" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+              <rect x="220" y="105" width="110" height="50" rx="8" fill="#e2e8f0" />
+              <text x="18" y="22" fill="#64748b" font-size="10" font-weight="700" font-family="Inter, sans-serif">NORTH QUAD</text>
+              <text x="18" y="166" fill="#64748b" font-size="10" font-weight="700" font-family="Inter, sans-serif">COLLEGE WALK</text>
+              <!-- Repair Stand Marker (Blue/Emerald) -->
+              <circle cx="174" cy="62" r="9" fill="#1a56db" stroke="#ffffff" stroke-width="2.5" />
+              <!-- Bike Parking Marker (Red/Orange) -->
+              <circle cx="255" cy="118" r="8" fill="#dc2626" stroke="#ffffff" stroke-width="2.5" />
+            </svg>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Campus Map</p>
+              <h2 class="text-lg font-bold text-slate-900 mt-0.5">North Quad</h2>
+              <p class="text-sm text-slate-600">Cycling facilities &amp; 24/7 repair station</p>
+            </div>
+
+            <div class="flex items-center gap-4 text-xs font-medium text-slate-700 pt-1">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#1a56db]" aria-hidden="true"></span>
+                Repair stand
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-600" aria-hidden="true"></span>
+                Bike parking
+              </span>
+            </div>
+
+            <div class="pt-2">
+              <button
+                type="button"
+                id="open-north-quad-btn"
+                class="w-full py-2.5 px-4 bg-blue-50 hover:bg-blue-100 text-[#1a56db] font-semibold text-sm rounded-xl border border-blue-200 transition flex items-center justify-center gap-2"
+              >
+                <span>Open North Quad Map</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related Searches Sidebar (Semantic Keyboard-Focusable Buttons) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Related searches</h2>
+          <div class="flex flex-col gap-2" id="related-searches-list">
+            <button
+              type="button"
+              data-related-query="bike repair workshop"
+              class="related-search-btn text-left px-3.5 py-2 rounded-xl text-sm font-medium text-[#1a56db] bg-slate-50 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-200 transition flex items-center justify-between"
+            >
+              <span>bike repair workshop</span>
+              <span class="text-xs text-slate-400" aria-hidden="true">↵</span>
+            </button>
+            <button
+              type="button"
+              data-related-query="bike parking"
+              class="related-search-btn text-left px-3.5 py-2 rounded-xl text-sm font-medium text-[#1a56db] bg-slate-50 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-200 transition flex items-center justify-between"
+            >
+              <span>bike parking</span>
+              <span class="text-xs text-slate-400" aria-hidden="true">↵</span>
+            </button>
+            <button
+              type="button"
+              data-related-query="bike rental"
+              class="related-search-btn text-left px-3.5 py-2 rounded-xl text-sm font-medium text-[#1a56db] bg-slate-50 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-200 transition flex items-center justify-between"
+            >
+              <span>bike rental</span>
+              <span class="text-xs text-slate-400" aria-hidden="true">↵</span>
+            </button>
+            <button
+              type="button"
+              data-related-query="campus study room"
+              class="related-search-btn text-left px-3.5 py-2 rounded-xl text-sm font-medium text-[#1a56db] bg-slate-50 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-200 transition flex items-center justify-between"
+            >
+              <span>campus study room</span>
+              <span class="text-xs text-slate-400" aria-hidden="true">↵</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- VIEW 2: Result Detail View (Resolves Issue 2: Focus-Restoring Back Navigation + Esc) -->
+    <section
+      id="detail-view"
+      hidden
+      aria-labelledby="detail-title"
+      class="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <button
+          type="button"
+          id="back-to-results-btn"
+          class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-sm rounded-xl border border-slate-300 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Back to Results</span>
+        </button>
+        <span class="text-xs text-slate-500 font-medium">Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-slate-700">Esc</kbd> to return</span>
+      </div>
+
+      <div id="detail-content" class="space-y-4"></div>
+    </section>
+
+    <!-- VIEW 3: Interactive North Quad Campus Map View (Resolves Issue 4: Keyboard-Focusable Map Markers) -->
+    <section
+      id="map-view"
+      hidden
+      aria-labelledby="map-view-title"
+      class="max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <button
+          type="button"
+          id="map-back-btn"
+          class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-sm rounded-xl border border-slate-300 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Back to Results</span>
+        </button>
+        <span class="text-xs text-slate-500 font-medium">Use <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-slate-700">Tab</kbd> to inspect markers • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-slate-700">Esc</kbd> to close</span>
+      </div>
+
+      <div class="space-y-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-[#1a56db]">Interactive Campus Map</p>
+        <h1 id="map-view-title" class="text-2xl font-bold text-slate-900">North Quad — Cycling Facilities</h1>
+        <p class="text-sm text-slate-600">Select a map marker button below using Enter or Space to view exact location details and available equipment.</p>
+      </div>
+
+      <!-- Interactive Map Canvas with Overlaid Keyboard-Focusable Marker Buttons -->
+      <div class="relative w-full h-72 sm:h-80 bg-slate-100 border border-slate-300 rounded-2xl overflow-hidden">
+        <svg class="w-full h-full" viewBox="0 0 600 320" fill="none" aria-hidden="true">
+          <rect width="600" height="320" fill="#eef2f6" />
+          <!-- Campus Walkways -->
+          <path d="M0 165 L600 135" stroke="#ffffff" stroke-width="24" />
+          <path d="M275 0 L315 320" stroke="#ffffff" stroke-width="24" />
+          <!-- Buildings -->
+          <rect x="45" y="35" width="180" height="90" rx="12" fill="#dbeafe" stroke="#93c5fd" stroke-width="2" />
+          <text x="72" y="85" fill="#1e40af" font-size="14" font-weight="700" font-family="Inter, sans-serif">NORTH QUAD HALL</text>
+
+          <rect x="360" y="185" width="195" height="95" rx="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2" />
+          <text x="392" y="238" fill="#334155" font-size="14" font-weight="700" font-family="Inter, sans-serif">SCIENCE LIBRARY</text>
+
+          <text x="20" y="24" fill="#64748b" font-size="12" font-weight="700" font-family="Inter, sans-serif">NORTH QUAD COURTYARD</text>
+          <text x="20" y="302" fill="#64748b" font-size="12" font-weight="700" font-family="Inter, sans-serif">COLLEGE WALK</text>
+        </svg>
+
+        <!-- Marker 1: North Quad Bike Repair Stand -->
+        <button
+          type="button"
+          data-marker="repair-stand"
+          aria-pressed="true"
+          class="map-marker-btn absolute top-[34%] left-[44%] -translate-x-1/2 -translate-y-1/2 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-lg border-2 border-white flex items-center gap-2 transition"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse" aria-hidden="true"></span>
+          <span>North Quad Bike Repair Stand</span>
+        </button>
+
+        <!-- Marker 2: Covered Bike Parking -->
+        <button
+          type="button"
+          data-marker="bike-parking"
+          aria-pressed="false"
+          class="map-marker-btn absolute top-[68%] left-[72%] -translate-x-1/2 -translate-y-1/2 px-3.5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-xs sm:text-sm shadow-lg border-2 border-white flex items-center gap-2 transition"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-white" aria-hidden="true"></span>
+          <span>Covered Bike Parking</span>
+        </button>
+      </div>
+
+      <!-- Marker Details Panel -->
+      <div id="marker-detail-panel" aria-live="polite" class="bg-blue-50/70 border border-blue-200 rounded-xl p-5 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">Active Marker</span>
+          <h2 id="marker-title" class="text-lg font-bold text-slate-900">North Quad Bike Repair Stand</h2>
+        </div>
+        <p id="marker-desc" class="text-sm text-slate-700 leading-relaxed">
+          Located on the east walkway of North Quad Courtyard (outside North Quad Hall entrance). Open 24/7 with a heavy-duty floor air pump (Presta &amp; Schrader), tethered hex wrenches, tire levers, and a bike suspension hanger.
+        </p>
+        <p id="marker-meta" class="text-xs font-semibold text-slate-600 pt-1">
+          Status: Operational • Cost: Free • Accessibility: Step-free paved approach
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 mt-12">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Fieldnote Campus Search — Keyboard-Only Accessibility Redesign (WCAG 2.2 AA Compliant)</p>
+      <p>Designed for university students with limited hand mobility</p>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Campus Search Dataset
+     * Supports all 4 assignment benchmark tasks + equivalent study tasks
+     */
+    const CAMPUS_RESOURCES = [
+      {
+        id: 'res-cycle-hub',
+        title: 'Campus bike repair and tune-ups',
+        source: 'Campus Cycle Hub',
+        category: 'Guides',
+        snippet: 'Find self-service tools, drop-in help, and beginner repair workshops around campus.',
+        isFree: true,
+        priceLabel: 'Free for students',
+        location: 'Student Centre Basement, Room B12',
+        hours: 'Mon–Fri, 10:00 AM – 6:00 PM',
+        tags: ['campus bike repair', 'bike', 'repair', 'tune-up', 'tools', 'bike rental'],
+        details: 'The Campus Cycle Hub provides free access to work stands, truing stands, chain breakers, and volunteer mechanic guidance. Students can also inquire about semester bike rentals and safety lights.'
+      },
+      {
+        id: 'res-borrow-tools',
+        title: 'Borrow bike repair tools at the Student Centre',
+        source: 'Student Centre',
+        category: 'Guides',
+        snippet: 'Check what is in the campus tool kit and where you can pick it up for the afternoon.',
+        isFree: true,
+        priceLabel: 'Free with Student ID',
+        location: 'Student Centre Information Desk (1st Floor)',
+        hours: 'Daily, 8:00 AM – 10:00 PM',
+        tags: ['campus bike repair', 'bike', 'repair', 'borrow', 'tools', 'kit'],
+        details: 'Present your valid student card at the Student Centre Info Desk to borrow a portable bike repair kit for up to 4 hours. Includes metric Allen keys, patch kit, multi-tool, and portable mini-pump.'
+      },
+      {
+        id: 'res-riverside',
+        title: 'Riverside bike repairs and tune-ups',
+        source: 'Riverside Cycles',
+        category: 'Guides',
+        snippet: 'Book a paid tune-up near campus or ask about the student rate for basic repairs.',
+        isFree: false,
+        priceLabel: '$25 Student Basic Tune-Up',
+        location: '412 College Walk (2 mins from West Gate)',
+        hours: 'Tue–Sat, 9:00 AM – 6:00 PM',
+        tags: ['campus bike repair', 'bike', 'repair', 'tune-up', 'paid', 'bike rental'],
+        details: 'Full-service local bike shop located just off campus. Offers a 15% student discount on brake adjustments, wheel truing, and drivetrain cleaning.'
+      },
+      {
+        id: 'res-north-quad-map',
+        title: 'North Quad bike repair stand map',
+        source: 'Facilities Map',
+        category: 'Maps',
+        snippet: 'Interactive campus map showing the 24/7 North Quad repair stand marker and covered bike parking racks.',
+        isFree: true,
+        priceLabel: 'Free 24/7 Access',
+        location: 'North Quad Courtyard (East Walkway)',
+        hours: 'Open 24/7',
+        tags: ['campus bike repair', 'north quad', 'bike', 'repair', 'stand', 'map', 'bike parking'],
+        isMapItem: true,
+        details: 'The North Quad outdoor repair station features a public air pump with pressure gauge and steel-tethered tools for quick flat fixes between classes.'
+      },
+      {
+        id: 'res-flat-tire-workshop',
+        title: 'Fix a flat tire workshop',
+        source: 'Campus Cycle Hub Events',
+        category: 'Events',
+        snippet: 'Hands-on beginner workshop teaching how to remove a wheel, patch an inner tube, and re-inflate safely.',
+        isFree: true,
+        priceLabel: 'Free',
+        dateTime: 'Nov 28, 1:00 PM – 2:30 PM',
+        location: 'Student Centre Courtyard',
+        hours: 'Nov 28, 1:00 PM',
+        tags: ['campus bike repair', 'bike', 'repair', 'workshop', 'event', 'flat tire', 'bike repair workshop'],
+        details: 'Join peer mechanics on Nov 28 at 1:00 PM for a step-by-step demonstration on fixing flat tires. Spare tubes and tire levers are provided free of charge. No prior experience needed.'
+      },
+      {
+        id: 'res-winter-clinic',
+        title: 'Winter bike maintenance clinic',
+        source: 'Campus Cycle Hub Events',
+        category: 'Events',
+        snippet: 'Learn how to clean salt buildup, lubricate chains for wet weather, and check brake pads.',
+        isFree: false,
+        priceLabel: '$10 Materials Fee',
+        dateTime: 'Dec 2, 4:00 PM – 5:30 PM',
+        location: 'Campus Cycle Hub, Room B12',
+        hours: 'Dec 2, 4:00 PM',
+        tags: ['campus bike repair', 'bike', 'repair', 'workshop', 'event', 'winter', 'bike repair workshop'],
+        details: 'Prepare your commuter bike for winter riding on Dec 2 at 4:00 PM. Includes a bottle of wet-weather chain lube and fender adjustment help.'
+      },
+      {
+        id: 'res-commuter-safety',
+        title: 'Beginner commuter safety session',
+        source: 'Campus Sustainability Office',
+        category: 'Events',
+        snippet: 'Free campus cycling safety session covering winter visibility, bike locking, and campus bike lanes.',
+        isFree: true,
+        priceLabel: 'Free',
+        dateTime: 'Dec 5, 12:00 PM – 1:00 PM',
+        location: 'Engineering Quad',
+        hours: 'Dec 5, 12:00 PM',
+        tags: ['bike', 'workshop', 'event', 'safety', 'bike parking', 'bike repair workshop'],
+        details: 'Attendees receive a free set of rechargeable LED bike lights and a campus cycling route map. Held Dec 5 at 12:00 PM.'
+      },
+      {
+        id: 'res-library-study',
+        title: 'Library 3rd Floor Quiet Study Pods',
+        source: 'Main Library',
+        category: 'Guides',
+        snippet: 'Bookable individual and small-group quiet study rooms equipped with power outlets and ergonomic seating.',
+        isFree: true,
+        priceLabel: 'Free for students',
+        location: 'Main Library, 3rd Floor North Wing',
+        hours: 'Mon–Sun, 7:30 AM – 11:00 PM',
+        tags: ['campus study room', 'study', 'room', 'library', 'quiet'],
+        details: 'Reserve a private study pod for up to 3 hours per day using your student account. Adjustable-height desks and accessible push-button doors are available on the 3rd floor.'
+      },
+      {
+        id: 'res-student-centre-study',
+        title: 'Student Centre Collaborative Study Lounge',
+        source: 'Student Centre',
+        category: 'Maps',
+        snippet: 'Drop-in accessible study tables, whiteboards, and charging stations on the second floor.',
+        isFree: true,
+        priceLabel: 'Free Drop-In',
+        location: 'Student Centre, 2nd Floor Mezzanine',
+        hours: 'Daily, 8:00 AM – 10:00 PM',
+        tags: ['campus study room', 'study', 'room', 'lounge', 'collaborative'],
+        details: 'Open collaborative study rooms and wide-aisle tables designed for easy wheelchair and mobility access, with nearby accessible washrooms and elevator service.'
+      }
+    ];
+
+    const MARKER_DATA = {
+      'repair-stand': {
+        title: 'North Quad Bike Repair Stand',
+        desc: 'Located on the east walkway of North Quad Courtyard (outside North Quad Hall entrance). Open 24/7 with a heavy-duty floor air pump (Presta & Schrader), tethered hex wrenches, tire levers, and a bike suspension hanger.',
+        meta: 'Status: Operational • Cost: Free • Accessibility: Step-free paved approach'
+      },
+      'bike-parking': {
+        title: 'Covered Bike Parking Racks',
+        desc: 'Weather-sheltered U-racks along the south side of North Quad near College Walk. Capacity for 48 bicycles with overhead LED lighting and security camera coverage.',
+        meta: 'Capacity: 48 bikes • Cost: Free • Lighting: 24/7 LED'
+      }
+    };
+
+    // Application State
+    let state = {
+      query: 'campus bike repair',
+      category: 'All',
+      freeOnly: false,
+      activeView: 'results', // 'results' | 'detail' | 'map'
+      selectedResourceId: null,
+      lastFocusedTriggerId: null
+    };
+
+    // DOM Elements
+    const searchForm = document.getElementById('search-form');
+    const searchInput = document.getElementById('search-input');
+    const clearInputBtn = document.getElementById('clear-input-btn');
+    const brandResetBtn = document.getElementById('brand-reset-btn');
+    const categoryTabs = document.querySelectorAll('.category-tab');
+    const freeFilterBtn = document.getElementById('free-filter-btn');
+    const freeFilterCheck = document.getElementById('free-filter-check');
+    const resetFiltersInlineBtn = document.getElementById('reset-filters-inline-btn');
+
+    const resultsView = document.getElementById('results-view');
+    const resultsMetaBar = document.getElementById('results-meta-bar');
+    const resultsCountLabel = document.getElementById('results-count-label');
+    const activeFilterBadge = document.getElementById('active-filter-badge');
+    const resultsList = document.getElementById('results-list');
+
+    const noResultsPanel = document.getElementById('no-results-panel');
+    const failedQueryText = document.getElementById('failed-query-text');
+    const noResultsClearBtn = document.getElementById('no-results-clear-btn');
+    const quickPickBtns = document.querySelectorAll('.quick-pick-btn');
+    const relatedSearchBtns = document.querySelectorAll('.related-search-btn');
+
+    const detailView = document.getElementById('detail-view');
+    const detailContent = document.getElementById('detail-content');
+    const backToResultsBtn = document.getElementById('back-to-results-btn');
+
+    const openNorthQuadBtn = document.getElementById('open-north-quad-btn');
+    const mapView = document.getElementById('map-view');
+    const mapBackBtn = document.getElementById('map-back-btn');
+    const mapMarkerBtns = document.querySelectorAll('.map-marker-btn');
+    const markerTitle = document.getElementById('marker-title');
+    const markerDesc = document.getElementById('marker-desc');
+    const markerMeta = document.getElementById('marker-meta');
+    const liveAnnouncer = document.getElementById('live-announcer');
+
+    function announce(message) {
+      liveAnnouncer.textContent = '';
+      setTimeout(() => {
+        liveAnnouncer.textContent = message;
+      }, 30);
+    }
+
+    // Filter Logic
+    function getFilteredResults() {
+      const q = state.query.trim().toLowerCase();
+
+      return CAMPUS_RESOURCES.filter((item) => {
+        // Category filter
+        if (state.category !== 'All' && item.category !== state.category) {
+          return false;
+        }
+        // Free-only filter
+        if (state.freeOnly && !item.isFree) {
+          return false;
+        }
+        // Empty query shows all matching category/filter
+        if (!q) {
+          return true;
+        }
+        // Check title, source, snippet, or tags
+        const haystack = [
+          item.title,
+          item.source,
+          item.snippet,
+          item.location,
+          ...(item.tags || [])
+        ].join(' ').toLowerCase();
+
+        // Support multi-word matching or exact phrase
+        if (haystack.includes(q)) return true;
+
+        const words = q.split(/\s+/).filter(Boolean);
+        return words.every((w) => haystack.includes(w));
+      });
+    }
+
+    // Render Category Tabs & Free Filter State
+    function syncFilterUI() {
+      categoryTabs.forEach((tab) => {
+        const isSelected = tab.dataset.category === state.category;
+        tab.setAttribute('aria-pressed', String(isSelected));
+        if (isSelected) {
+          tab.className = 'category-tab px-4 py-2.5 text-sm font-semibold rounded-t-lg border-b-2 border-[#1a56db] text-[#1a56db] bg-blue-50/60 transition';
+        } else {
+          tab.className = 'category-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition';
+        }
+      });
+
+      freeFilterBtn.setAttribute('aria-pressed', String(state.freeOnly));
+      if (state.freeOnly) {
+        freeFilterBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-semibold border border-[#1a56db] bg-blue-50 text-[#1a56db] transition';
+        freeFilterCheck.className = 'w-4 h-4 rounded border border-[#1a56db] flex items-center justify-center bg-[#1a56db] text-white';
+        freeFilterCheck.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        activeFilterBadge.classList.remove('hidden');
+      } else {
+        freeFilterBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition';
+        freeFilterCheck.className = 'w-4 h-4 rounded border border-slate-400 flex items-center justify-center bg-white';
+        freeFilterCheck.innerHTML = '';
+        activeFilterBadge.classList.add('hidden');
+      }
+
+      if (state.freeOnly || state.category !== 'All') {
+        resetFiltersInlineBtn.classList.remove('hidden');
+      } else {
+        resetFiltersInlineBtn.classList.add('hidden');
+      }
+    }
+
+    // Render Search Results or No-Results Recovery
+    function renderResults() {
+      syncFilterUI();
+      const matches = getFilteredResults();
+      const trimmedQuery = state.query.trim();
+
+      if (matches.length === 0) {
+        resultsMetaBar.classList.add('hidden');
+        resultsList.innerHTML = '';
+        resultsList.classList.add('hidden');
+        noResultsPanel.hidden = false;
+        failedQueryText.textContent = trimmedQuery || `${state.category} (Free only)`;
+        announce(`No results found for ${trimmedQuery || 'your current filters'}. Use Clear Search and Reset Filters or choose a quick-pick button.`);
+        return;
+      }
+
+      noResultsPanel.hidden = true;
+      resultsMetaBar.classList.remove('hidden');
+      resultsList.classList.remove('hidden');
+
+      const queryLabel = trimmedQuery ? `for "${trimmedQuery}"` : 'across campus';
+      resultsCountLabel.textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'} ${queryLabel}`;
+
+      resultsList.innerHTML = matches.map((item) => {
+        const badgeColor = item.isFree
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-slate-100 text-slate-700 border-slate-200';
+
+        const eventDateHtml = item.dateTime
+          ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-[#1a56db] bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">📅 ${item.dateTime}</span>`
+          : '';
+
+        return `
+          <article class="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl shadow-sm transition">
+            <button
+              type="button"
+              id="result-btn-${item.id}"
+              data-resource-id="${item.id}"
+              class="result-card-btn w-full text-left p-5 rounded-2xl block hover:bg-blue-50/20 transition"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                  <span class="w-5 h-5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-bold flex items-center justify-center" aria-hidden="true">
+                    ${item.source.charAt(0)}
+                  </span>
+                  <span>${item.source}</span>
+                  <span aria-hidden="true">•</span>
+                  <span class="text-slate-600 font-semibold">${item.category}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${eventDateHtml}
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeColor}">
+                    ${item.priceLabel}
+                  </span>
+                </div>
+              </div>
+
+              <h2 class="text-lg font-bold text-[#1a56db] group-hover:underline leading-snug">
+                ${item.title}
+              </h2>
+
+              <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                ${item.snippet}
+              </p>
+
+              <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                <span>📍 ${item.location}</span>
+                <span>🕒 ${item.hours}</span>
+              </div>
+            </button>
+          </article>
+        `;
+      }).join('');
+
+      // Bind click/Enter/Space handlers on every semantic result button
+      document.querySelectorAll('.result-card-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openResourceDetail(btn.dataset.resourceId, btn.id);
+        });
+      });
+
+      announce(`${matches.length} ${matches.length === 1 ? 'result' : 'results'} shown.`);
+    }
+
+    // Open Result Detail View (Stores trigger ID so Back restores exact focus)
+    function openResourceDetail(resourceId, triggerElementId) {
+      const resource = CAMPUS_RESOURCES.find((r) => r.id === resourceId);
+      if (!resource) return;
+
+      if (resource.isMapItem) {
+        openNorthQuadMap(triggerElementId);
+        return;
+      }
+
+      state.activeView = 'detail';
+      state.selectedResourceId = resourceId;
+      state.lastFocusedTriggerId = triggerElementId;
+
+      resultsView.hidden = true;
+      mapView.hidden = true;
+      detailView.hidden = false;
+
+      const dateBanner = resource.dateTime
+        ? `<div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-900 font-semibold">
+             Event Schedule: ${resource.dateTime} — ${resource.location}
+           </div>`
+        : '';
+
+      detailContent.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">${resource.source}</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-[#1a56db]">${resource.category}</span>
+          <span class="px-2.5 py-1 rounded-md ${resource.isFree ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+            ${resource.priceLabel}
+          </span>
+        </div>
+
+        <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-slate-900">
+          ${resource.title}
+        </h1>
+
+        ${dateBanner}
+
+        <p class="text-base text-slate-700 leading-relaxed">
+          ${resource.details}
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Location</p>
+            <p class="font-semibold text-slate-900 mt-1">${resource.location}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Hours / Date</p>
+            <p class="font-semibold text-slate-900 mt-1">${resource.hours}</p>
+          </div>
+        </div>
+      `;
+
+      // Move focus directly to the Back to Results button for effortless keyboard navigation
+      backToResultsBtn.focus();
+      announce(`Opened details for ${resource.title}. Press Enter on Back to Results or press Escape to return.`);
+    }
+
+    // Close Detail or Map View and Restore Focus Directly to Originating Control
+    function returnToResults() {
+      if (state.activeView === 'results') return;
+
+      const returnTargetId = state.lastFocusedTriggerId;
+      state.activeView = 'results';
+      state.selectedResourceId = null;
+
+      detailView.hidden = true;
+      mapView.hidden = true;
+      resultsView.hidden = false;
+
+      if (returnTargetId) {
+        const triggerEl = document.getElementById(returnTargetId);
+        if (triggerEl) {
+          triggerEl.focus();
+          announce('Returned to search results. Focus restored to previous item.');
+          return;
+        }
+      }
+      searchInput.focus();
+    }
+
+    // Open Interactive North Quad Map View
+    function openNorthQuadMap(triggerId = 'open-north-quad-btn') {
+      state.activeView = 'map';
+      state.lastFocusedTriggerId = triggerId;
+
+      resultsView.hidden = true;
+      detailView.hidden = true;
+      mapView.hidden = false;
+
+      selectMapMarker('repair-stand');
+      // Focus the repair stand marker directly so keyboard users can inspect it immediately
+      const repairBtn = document.querySelector('[data-marker="repair-stand"]');
+      if (repairBtn) {
+        repairBtn.focus();
+      } else {
+        mapBackBtn.focus();
+      }
+      announce('Opened North Quad interactive map. North Quad Bike Repair Stand marker selected.');
+    }
+
+    function selectMapMarker(markerKey) {
+      const info = MARKER_DATA[markerKey];
+      if (!info) return;
+
+      mapMarkerBtns.forEach((btn) => {
+        const active = btn.dataset.marker === markerKey;
+        btn.setAttribute('aria-pressed', String(active));
+        if (active) {
+          btn.classList.add('ring-4', 'ring-blue-300', 'scale-105');
+        } else {
+          btn.classList.remove('ring-4', 'ring-blue-300', 'scale-105');
+        }
+      });
+
+      markerTitle.textContent = info.title;
+      markerDesc.textContent = info.desc;
+      markerMeta.textContent = info.meta;
+      announce(`Selected map marker: ${info.title}. ${info.desc}`);
+    }
+
+    // Event Listeners
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.query = searchInput.value;
+      if (state.activeView !== 'results') {
+        state.activeView = 'results';
+        detailView.hidden = true;
+        mapView.hidden = true;
+        resultsView.hidden = false;
+      }
+      renderResults();
+    });
+
+    clearInputBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      state.query = '';
+      searchInput.focus();
+      renderResults();
+      announce('Search box cleared.');
+    });
+
+    brandResetBtn.addEventListener('click', () => {
+      state.query = 'campus bike repair';
+      state.category = 'All';
+      state.freeOnly = false;
+      searchInput.value = state.query;
+      if (state.activeView !== 'results') {
+        state.activeView = 'results';
+        detailView.hidden = true;
+        mapView.hidden = true;
+        resultsView.hidden = false;
+      }
+      renderResults();
+      searchInput.focus();
+    });
+
+    categoryTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.category = tab.dataset.category;
+        if (state.activeView !== 'results') {
+          state.activeView = 'results';
+          detailView.hidden = true;
+          mapView.hidden = true;
+          resultsView.hidden = false;
+        }
+        renderResults();
+      });
+    });
+
+    freeFilterBtn.addEventListener('click', () => {
+      state.freeOnly = !state.freeOnly;
+      if (state.activeView !== 'results') {
+        state.activeView = 'results';
+        detailView.hidden = true;
+        mapView.hidden = true;
+        resultsView.hidden = false;
+      }
+      renderResults();
+    });
+
+    resetFiltersInlineBtn.addEventListener('click', () => {
+      state.category = 'All';
+      state.freeOnly = false;
+      renderResults();
+      announce('All category and price filters reset.');
+    });
+
+    // No-Results Primary Recovery Button: Clears search, resets filters, and focuses search input
+    noResultsClearBtn.addEventListener('click', () => {
+      state.query = '';
+      state.category = 'All';
+      state.freeOnly = false;
+      searchInput.value = '';
+      renderResults();
+      searchInput.focus();
+      announce('Search cleared and filters reset. Focus moved to search input.');
+    });
+
+    // Quick-Pick Recovery Chips
+    quickPickBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.query = btn.dataset.quickQuery;
+        state.category = btn.dataset.quickCat || 'All';
+        state.freeOnly = btn.dataset.quickFree === 'true';
+        searchInput.value = state.query;
+        renderResults();
+        // Focus first result card if available
+        const firstCard = resultsList.querySelector('.result-card-btn');
+        if (firstCard) {
+          firstCard.focus();
+        }
+      });
+    });
+
+    // Related Searches Sidebar Buttons
+    relatedSearchBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.query = btn.dataset.relatedQuery;
+        state.category = 'All';
+        searchInput.value = state.query;
+        renderResults();
+        const firstCard = resultsList.querySelector('.result-card-btn');
+        if (firstCard) {
+          firstCard.focus();
+        }
+      });
+    });
+
+    backToResultsBtn.addEventListener('click', returnToResults);
+    openNorthQuadBtn.addEventListener('click', () => openNorthQuadMap('open-north-quad-btn'));
+    mapBackBtn.addEventListener('click', returnToResults);
+
+    mapMarkerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectMapMarker(btn.dataset.marker);
+      });
+    });
+
+    // Global Escape Key Handler for Detail & Map Views
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.activeView === 'detail' || state.activeView === 'map') {
+          e.preventDefault();
+          returnToResults();
+        }
+      }
+    });
+
+    // Initialize App
+    renderResults();
+  </script>
+</body>
+</html>
